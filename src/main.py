@@ -75,8 +75,12 @@ async def main() -> None:
             for engine in engines:
                 cache_key = json.dumps([query, engine], sort_keys=True)
                 if cache_key not in response_cache:
-                    answer = await asyncio.to_thread(ask_engine, engine, query)
-                    response_cache[cache_key] = (answer.source_urls, answer.truncated)
+                    try:
+                        answer = await asyncio.to_thread(ask_engine, engine, query)
+                        response_cache[cache_key] = (answer.source_urls, answer.truncated)
+                    except Exception as exc:
+                        Actor.log.warning(f"{engine} failed for {query!r}: {exc} — skipping.")
+                        response_cache[cache_key] = ([], False)
                     await save_checkpoint()
 
                 source_urls, truncated = response_cache[cache_key]
