@@ -14,7 +14,7 @@ import httpx
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 ENGINE_MODELS = {
-    "chatgpt":    "openai/gpt-4o-search-preview",
+    "chatgpt":    "openai/gpt-4o:online",
     "perplexity": "perplexity/sonar",
     "gemini":     "google/gemini-2.5-flash",
     "claude":     "anthropic/claude-sonnet-5",
