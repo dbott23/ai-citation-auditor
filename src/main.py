@@ -71,6 +71,7 @@ async def main() -> None:
                 f"Resuming after migration: {len(done)} of "
                 f"{len(domains) * len(queries) * len(engines)} checks already done."
             )
+        engine_errors: list[str] = []
         for query in queries:
             for engine in engines:
                 cache_key = json.dumps([query, engine], sort_keys=True)
@@ -79,8 +80,11 @@ async def main() -> None:
                         answer = await asyncio.to_thread(ask_engine, engine, query)
                         response_cache[cache_key] = (answer.source_urls, answer.truncated)
                     except Exception as exc:
+                        # Never turn a failed engine call into "not cited" rows: that
+                        # is wrong data the user would be charged for. Skip the checks.
                         Actor.log.warning(f"{engine} failed for {query!r}: {exc} — skipping.")
-                        response_cache[cache_key] = ([], False)
+                        engine_errors.append(f"{engine}: {exc}")
+                        continue
                     await save_checkpoint()
 
                 source_urls, truncated = response_cache[cache_key]
@@ -109,6 +113,15 @@ async def main() -> None:
                     done.add(check_id)
                     await save_checkpoint()
 
+        if not records and engine_errors:
+            await Actor.fail(
+                status_message=(
+                    f"No checks completed — all {len(engine_errors)} engine call(s) failed. "
+                    f"First error: {engine_errors[0][:200]}"
+                )
+            )
+            return
+
         summary = aggregate(records)
         deltas = None
         if track_trends:
@@ -116,9 +129,11 @@ async def main() -> None:
             await trend_store.set_value(trend_key, summary)
 
         await Actor.set_value("SUMMARY", {"summary": summary, "trends": deltas})
+        note = (f" {len(engine_errors)} engine call(s) failed and were skipped (not charged)."
+                if engine_errors else "")
         await Actor.set_status_message(
             f"Done: {len(records)} checks across {len(domains)} domain(s), "
-            f"{len(engines)} engine(s)."
+            f"{len(engines)} engine(s).{note}"
         )
 
 
