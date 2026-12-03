@@ -150,8 +150,11 @@ No. All engine calls are made server-side; the cost is bundled into the per-chec
 **Why does auditing 5 domains cost the same API calls as 1?**
 The actor caches each (query × engine) response. All domains are checked against the same citation list — so adding more domains barely increases cost.
 
-**Perplexity returned 0 citations — is that a bug?**
-No — some queries return fewer citations than others. ChatGPT's search-preview mode and Perplexity/sonar are the most citation-rich engines; Gemini and Claude return structured citations less consistently.
+**What happens when an engine returns no sources?**
+That check is skipped and not charged, because there is nothing to audit. The run's status message says how many engine calls were skipped. The number of sources varies by engine and query.
+
+**Which models and searches are used?**
+All calls go through an API rather than the consumer apps, so results can differ from your own chats. `perplexity` uses Sonar with its own search, `gemini` uses Gemini 3.8 Flash with Google Search, `claude` uses Claude Haiku 5.5 with Anthropic's search (the model decides whether to search), and `chatgpt` uses GPT-4o with web results supplied by OpenRouter's search provider.
 
 **How is `avg_rank` a useful metric?**
 Lower is better — rank 1 means your domain was the first source the engine cited. Tracking `avg_rank` over time shows whether AI is treating your content as increasingly authoritative (rank trending down) or less so (rank trending up).

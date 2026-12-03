@@ -23,7 +23,7 @@
         "engines": {
             "title": "AI engines",
             "type": "array",
-            "description": "Which engines to check. Search-backed engines (perplexity, chatgpt) return more structured citations.",
+            "description": "Which engines to check. All run with web search on. A check is skipped and not charged when an engine returns no sources.",
             "editor": "select",
             "items": {"type": "string", "enum": ["chatgpt", "perplexity", "gemini", "claude"]},
             "default": ["chatgpt", "perplexity", "gemini"]
